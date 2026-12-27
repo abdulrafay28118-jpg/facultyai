@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant User
+  participant Planner as Planning Agent
+  participant Model as Deep Learning Classifier
+  participant Email as Email Agent
+  participant Academic as Academic Agent
+  participant Calendar as Scheduling Agent
+  participant Memory as Memory Agent
+  User->>Planner: Natural-language instruction
+  Planner->>Model: Classify intent, priority, deadlines
+  Model-->>Planner: Intent + confidence + entities
+  par Specialized work
+    Planner->>Email: Summarize and triage inbox
+    Planner->>Academic: Rank tasks and student progress
+    Planner->>Calendar: Review meetings and conflicts
+    Planner->>Memory: Retrieve routines and preferences
+  end
+  Email-->>Planner: Summaries, urgent items, reply drafts
+  Academic-->>Planner: Workload and deadline actions
+  Calendar-->>Planner: Schedule and conflict suggestions
+  Memory-->>Planner: Patterns and productivity recommendations
+  Planner-->>User: Consolidated plan with evidence
+  User->>Planner: Approve or revise side effect

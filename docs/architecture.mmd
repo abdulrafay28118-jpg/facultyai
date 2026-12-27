@@ -1,0 +1,18 @@
+flowchart LR
+  U[Faculty user] --> UI[React command center]
+  UI --> O[Planning / Orchestration Agent]
+  O --> I[Intent + priority model]
+  O --> E[Email Agent]
+  O --> A[Academic Task Agent]
+  O --> S[Scheduling Agent]
+  O --> M[Memory Agent]
+  E --> D[(Synthetic inbox)]
+  A --> T[(Academic tasks + students)]
+  S --> C[(Synthetic calendar)]
+  M --> R[(Routine history + preferences)]
+  E --> O
+  A --> O
+  S --> O
+  M --> O
+  O --> OUT[Consolidated daily plan]
+  OUT --> G[Human approval gate]
