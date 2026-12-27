@@ -3,7 +3,7 @@
 
 **Deep Learning Assignment 02 · Technical report**  
 **Project:** Rafay AI  
-**Repository:** `abdulrafay28118-jpg/facultyai`  
+**Repository:** https://github.com/abdulrafay28118-jpg/facultyai  
 **Interface:** React and Vite  
 **Reference implementation:** Python  
 **Data policy:** Synthetic assignment data and user-created browser data only
