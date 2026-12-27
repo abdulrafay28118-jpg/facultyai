@@ -1,6 +1,6 @@
-# FacultyAI — Intelligent Multi-Agent Personal Assistant
+# Rafay AI — Intelligent Multi-Agent Personal Assistant
 
-FacultyAI is a working web prototype for Deep Learning Project-Based Assignment 02. It provides a command center for a university faculty member and demonstrates natural-language understanding, specialized agents, memory, task planning, simulated email/calendar tools, approval gates, and an inspectable deep-learning baseline.
+Rafay AI is a working web prototype for Deep Learning Project-Based Assignment 02. It provides a minimal personal command center and demonstrates natural-language understanding, specialized agents, memory, task planning, simulated email/calendar tools, approval gates, and an inspectable deep-learning baseline.
 
 ## Run locally
 

@@ -1,7 +1,15 @@
-# FacultyAI Product Requirements
+# Rafay AI Product Requirements
 
 ## Purpose
-FacultyAI is a working web prototype of an intelligent multi-agent personal assistant for university faculty. It must go beyond a chatbot by showing specialized agents, memory, planning, tool-style integrations, and approval-gated actions.
+Rafay AI is a working web prototype of an intelligent multi-agent personal assistant for Rafay. It must go beyond a chatbot by showing specialized agents, memory, planning, tool-style integrations, and approval-gated actions.
+
+## Product experience
+- The product is branded Rafay AI throughout the interface.
+- The homepage uses Rafay's real local time and chooses Good morning, Good afternoon, or Good evening automatically.
+- The first run is intentionally empty: no seeded tasks, meetings, inbox counts, or schedule appear on the homepage.
+- Rafay can add a task and due time directly from the homepage before any schedule exists.
+- Homepage copy stays minimal; controls and button labels carry the interaction instead of explanatory paragraphs.
+- Navigation is horizontal at the top with a light, solid, minimal visual system and clear typography.
 
 ## Required capabilities
 - Natural-language request understanding with intent, entities, deadlines, and priorities.
