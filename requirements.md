@@ -6,8 +6,10 @@ Rafay AI is a working web prototype of an intelligent multi-agent personal assis
 ## Product experience
 - The product is branded Rafay AI throughout the interface.
 - The homepage uses Rafay's real local time and chooses Good morning, Good afternoon, or Good evening automatically.
-- The first run is intentionally empty: no seeded tasks, meetings, inbox counts, or schedule appear on the homepage.
+- The first run is intentionally empty: no seeded tasks, live meetings, live inbox counts, or schedule appear on the homepage.
 - Rafay can add a task and due time directly from the homepage before any schedule exists.
+- Rafay can add meetings in real time with a title, date, time, and location; the meeting counter and Planner update immediately and entries persist in browser storage.
+- Rafay can add inbox items in real time with a sender, subject, and message preview; the inbox counter and Inbox view update immediately and entries persist in browser storage.
 - Homepage copy stays minimal; controls and button labels carry the interaction instead of explanatory paragraphs.
 - Navigation is horizontal at the top with a light, solid, minimal visual system and clear typography.
 
@@ -22,9 +24,9 @@ Rafay AI is a working web prototype of an intelligent multi-agent personal assis
 - Four assignment scenarios must be demonstrable from the UI.
 
 ## Safety and data
-- Use synthetic sample emails, calendar entries, academic tasks, student progress, and routine history.
+- Use synthetic sample emails, calendar entries, academic tasks, student progress, and routine history as clearly labeled demo data; keep user-added meetings and inbox items separate as live workspace data.
 - Never send email or modify calendars without explicit approval.
-- Clearly identify simulated actions, limitations, privacy considerations, and failure cases.
+- Clearly identify simulated actions, limitations, privacy considerations, and failure cases. Do not claim Gmail or Google Calendar synchronization until an account connector is explicitly authorized.
 
 ## Submission artifacts
 Source code, notebook, architecture diagram, workflow diagram, sample datasets, model documentation, evaluation results, screenshots/demo-ready UI, technical report PDF source/content, and README with setup/run instructions.
