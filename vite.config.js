@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import { assistantApi } from './server/assistant-api.js'
 
 export default defineConfig({
+  base: '/facultyai/',
   plugins: [react(), assistantApi()],
   server: {
     host: '0.0.0.0',
