@@ -31,7 +31,7 @@ function memoryAgent() {
   return { name: 'Memory Agent', status: 'Complete', summary: 'Four recurring routines recognized from recent activity history.', data: { routines, preference: 'Protect focused preparation before afternoon meetings.', retrieved: ['Morning email triage is most consistent before 09:00.', 'Research supervision appears twice weekly.', 'Friday administrative follow-up is expanding.'] } }
 }
 
-export function runAssistant(text) {
+export function runAssistant(text, context = {}) {
   const classification = classifyIntent(text)
   const requested = classification.agents
   const outputs = []
@@ -40,8 +40,12 @@ export function runAssistant(text) {
   if (requested.includes('Scheduling Agent')) outputs.push(schedulingAgent())
   if (requested.includes('Memory Agent')) outputs.push(memoryAgent())
   if (requested.includes('Planning Agent')) outputs.push({ name: 'Planning Agent', status: 'Complete', summary: 'Request routed to the orchestration layer for clarification and next action.' })
+  const isTaskQuery = /my tasks|today.?s tasks|tasks today|show.*tasks/i.test(text)
+  const taskList = (context.tasks || []).map((task) => `${task.title} (${task.due || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
   const isPlan = classification.intent === 'Daily planning' || lower(text).includes('complete plan')
-  const response = isPlan
+  const response = isTaskQuery
+    ? taskList ? `Here are all tasks added for today: ${taskList}.` : 'There are no tasks added for today yet.'
+    : isPlan
     ? 'Tomorrow is protected around teaching and research. Keep 11:00–12:00 for proposal feedback, move the overlapping project review to 13:00, and reserve 17:00 for a short inbox closeout.'
     : classification.intent === 'Email triage'
       ? 'The inbox has one urgent research request and two reply-worthy threads. I drafted replies for review and promoted the Friday proposal deadline into your task list.'

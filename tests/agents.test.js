@@ -24,3 +24,15 @@ test('recognizes routine analysis', () => {
   assert.equal(result.classification.intent, 'Routine analysis')
   assert.ok(result.outputs.some((item) => item.name === 'Memory Agent'))
 })
+
+test('lists all live tasks when asked for today tasks', () => {
+  const result = runAssistant('show my tasks today', {
+    tasks: [
+      { title: 'Jogging', due: 'Today', priority: 'Low' },
+      { title: 'Email proposal before 3 today', due: 'Before 3 PM', priority: 'High' },
+    ],
+  })
+  assert.match(result.response, /Jogging/)
+  assert.match(result.response, /Email proposal before 3 today/)
+  assert.match(result.response, /all tasks added for today/i)
+})
