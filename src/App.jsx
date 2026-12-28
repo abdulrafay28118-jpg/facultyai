@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Activity, ArrowUpRight, Bot, CalendarDays, CalendarPlus, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Database, FileText, Inbox, LayoutDashboard, Mail, MapPin, Mic, Network, Plus, Search, Download, Send, ShieldCheck, Sparkles, Target, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react'
 import { academicTasks, deepLearningMetrics, emails, meetings, routines, students } from './data.js'
-import { runAssistant, scenarios } from './agents.js'
+import { parseTaskCommand, runAssistant, scenarios } from './agents.js'
 
 const navItems = [
   { id: 'overview', label: 'Home', icon: LayoutDashboard },
@@ -73,20 +73,6 @@ function taskDateFromText(value, today, tomorrow, year) {
   if (/\btomorrow\b/i.test(value)) return tomorrow
   if (/\btoday\b/i.test(value)) return today
   return dateFromPhrase(value, year)
-}
-
-function taskTitleFromCommand(value, action) {
-  const pattern = action === 'add'
-    ? /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:add|create|remember|schedule)\s+(?:a\s+)?task(?:\s+to)?\s+(.+)$/i
-    : /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:remove|delete|complete|finish)\s+(?:the\s+)?(?:task\s+)?(.+?)(?:\s+task)?$/i
-  return value.match(pattern)?.[1]?.trim() || ''
-}
-
-function stripTaskDetails(value) {
-  return value
-    .replace(/\s+(?:on|for)\s+(?:today|tomorrow|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)/i, '')
-    .replace(/\s+(?:at|by|due)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?$/i, '')
-    .trim()
 }
 
 function hasPassed(item, now = new Date()) {
@@ -275,21 +261,18 @@ export default function App() {
     const local = runAssistant(text, { tasks, today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), liveMeetings, liveInbox, conversation: recentConversation })
     const todayKey = pakistanDateKey(now)
     const tomorrowKey = pakistanDateKey(tomorrow)
-    const addTaskCommand = /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:add|create|remember|schedule)\s+(?:a\s+)?task\b/i.test(text)
-    const removeTaskCommand = /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:remove|delete|complete|finish)\s+(?:the\s+)?(?:task\b)?/i.test(text)
-    if (addTaskCommand) {
-      const rawTitle = taskTitleFromCommand(text, 'add')
-      const title = stripTaskDetails(rawTitle)
-      const date = taskDateFromText(text, todayKey, tomorrowKey, now.getFullYear()) || todayKey
-      const time = text.match(/\b(?:at|by|due)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i)?.[1]
+    const taskCommand = parseTaskCommand(text)
+    if (taskCommand?.action === 'add') {
+      const title = taskCommand.title
+      const date = taskDateFromText(taskCommand.datePhrase || text, todayKey, tomorrowKey, now.getFullYear()) || todayKey
+      const time = taskCommand.time
       if (title) {
         setTasks((current) => [...current, { id: Date.now(), title, due: time || 'Today', date, priority: 'Medium', createdAt: new Date().toISOString() }])
         local.response = `Added the task “${title}” for ${date}${time ? ` at ${time}` : ''}.`
         local.grounded = true
       }
-    } else if (removeTaskCommand) {
-      const rawTitle = taskTitleFromCommand(text, 'remove')
-      const title = stripTaskDetails(rawTitle)
+    } else if (taskCommand?.action === 'remove') {
+      const title = taskCommand.title
       const match = tasks.find((task) => task.title.trim().toLowerCase() === title.toLowerCase()) || tasks.find((task) => task.title.trim().toLowerCase().includes(title.toLowerCase()))
       if (match) {
         setTasks((current) => current.filter((task) => task.id !== match.id))

@@ -20,6 +20,26 @@ function matchesRequestedDate(value, dateRequest) {
   return Boolean(dateRequest.monthDay && normalized.includes(dateRequest.monthDay))
 }
 
+export function parseTaskCommand(text = '') {
+  const value = String(text).replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim()
+  const addMatch = value.match(/\b(?:add|create|remember|schedule)\b\s+(?:(?:a|this|new)\s+)?(?:task|todo|to-do)\b\s*[:,-]?\s*(?:to\s+)?(.+)/i)
+  const removeMatch = value.match(/\b(?:remove|delete|complete|finish)\b\s+(?:(?:the|this)\s+)?(?:task|todo|to-do)?\s*[:,-]?\s*(.+)/i)
+  const match = addMatch || removeMatch
+  if (!match) return null
+  const action = addMatch ? 'add' : 'remove'
+  const rawTitle = match[1].trim()
+  const dateMatch = rawTitle.match(/\b(?:on|for)\s+(today|tomorrow|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)/i)
+  const timeMatch = rawTitle.match(/\b(?:at|by|due)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i)
+  const title = rawTitle
+    .replace(/[.?!]+$/, '')
+    .replace(/\b(?:on|for)\s+(?:today|tomorrow|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)/i, '')
+    .replace(/\b(?:at|by|due)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?/i, '')
+    .replace(/\s+from\s+(?:my|the)\s+tasks?$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return { action, title, datePhrase: dateMatch?.[1] || '', time: timeMatch?.[1] || '' }
+}
+
 export function classifyIntent(text) {
   const value = lower(text)
   if (value.includes('email') || value.includes('inbox') || value.includes('reply')) {

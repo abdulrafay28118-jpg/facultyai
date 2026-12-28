@@ -1,6 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyIntent, runAssistant } from '../src/agents.js'
+import { classifyIntent, parseTaskCommand, runAssistant } from '../src/agents.js'
+
+test('parses natural-language task creation commands', () => {
+  assert.deepEqual(parseTaskCommand('Jarvis, please add this task: Review proposal on December 29 at 5 PM'), {
+    action: 'add',
+    title: 'Review proposal',
+    datePhrase: 'December 29',
+    time: '5 PM',
+  })
+})
+
+test('parses natural-language task removal commands', () => {
+  assert.deepEqual(parseTaskCommand('Can you remove Jogging from my tasks?'), {
+    action: 'remove',
+    title: 'Jogging',
+    datePhrase: '',
+    time: '',
+  })
+})
 
 test('classifies email triage requests', () => {
   const result = classifyIntent('Review my inbox and draft replies')
