@@ -1,14 +1,19 @@
 const MODEL = process.env.FACULTY_AI_MODEL || 'gpt-6-luna'
 const BASE_URL = (process.env.OPENAI_API_BASE || 'https://api.openai.com/v1').replace(/\/$/, '')
+const responseCache = new Map()
+const CACHE_TTL_MS = 15_000
 
 function contextPrompt(context = {}) {
   const tasks = (context.tasks || []).slice(0, 20).map((item) => `${item.completed ? '[done]' : '[open]'} ${item.title} — ${item.due || 'Today'} — ${item.priority || 'Medium'}`).join('\n') || 'None'
   const meetings = (context.liveMeetings || []).slice(0, 12).map((item) => `${item.title} — ${item.date || 'unscheduled'} ${item.time || ''} — ${item.location || ''}`).join('\n') || 'None'
   const inbox = (context.liveInbox || []).slice(0, 12).map((item) => `${item.urgency || 'Medium'} — ${item.sender || 'Unknown'} — ${item.subject}`).join('\n') || 'None'
-  return `Workspace context:\nTasks:\n${tasks}\nMeetings:\n${meetings}\nLive inbox:\n${inbox}`
+  return `Current date: ${context.today || 'unknown'}\nTomorrow: ${context.tomorrow || 'unknown'}\nWorkspace context:\nTasks:\n${tasks}\nMeetings:\n${meetings}\nLive inbox:\n${inbox}`
 }
 
 async function callModel(prompt, context) {
+  const cacheKey = JSON.stringify([MODEL, prompt.trim().toLowerCase(), context])
+  const cached = responseCache.get(cacheKey)
+  if (cached && Date.now() - cached.createdAt < CACHE_TTL_MS) return cached.answer
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) throw new Error('OPENAI_API_KEY is not configured')
   const response = await fetch(`${BASE_URL}/chat/completions`, {
@@ -17,16 +22,19 @@ async function callModel(prompt, context) {
     body: JSON.stringify({
       model: MODEL,
       reasoning: { effort: 'low' },
-      max_completion_tokens: 700,
+      max_completion_tokens: 450,
       messages: [
-        { role: 'system', content: 'You are JARVIS, a concise and highly capable academic personal assistant. Be proactive, calm, and practical. Use the supplied workspace context, never invent meetings or tasks, and clearly separate recommendations from actions. Do not claim to have sent emails or changed calendars. Format responses with short paragraphs and bullets when useful.' },
+        { role: 'system', content: 'You are JARVIS, a fast academic personal assistant. Answer direct workspace lookups from the supplied context first. Never invent meetings, tasks, inbox items, dates, or actions. If the requested item is absent, say so clearly. Be concise, practical, and use short bullets when useful. Do not claim to have sent emails or changed calendars.' },
         { role: 'user', content: `${contextPrompt(context)}\n\nUser request:\n${prompt}` },
       ],
     }),
   })
   const data = await response.json()
   if (!response.ok) throw new Error(data?.error?.message || `Assistant request failed (${response.status})`)
-  return data?.choices?.[0]?.message?.content?.trim() || 'I could not produce a response for that request.'
+  const answer = data?.choices?.[0]?.message?.content?.trim() || 'I could not produce a response for that request.'
+  responseCache.set(cacheKey, { answer, createdAt: Date.now() })
+  if (responseCache.size > 50) responseCache.delete(responseCache.keys().next().value)
+  return answer
 }
 
 export function assistantApi() {

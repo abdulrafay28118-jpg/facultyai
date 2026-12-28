@@ -196,6 +196,7 @@ export default function App() {
   const [view, setView] = useState('overview')
   const [lastRun, setLastRun] = useState(null)
   const [assistantState, setAssistantState] = useState('ready')
+  const assistantRequestRef = React.useRef(null)
   const [tasks, setTasks] = useStoredList('rafay-tasks')
   const [schedule, setSchedule] = useState('')
   const [now, setNow] = useState(new Date())
@@ -211,6 +212,7 @@ export default function App() {
   const updateInbox = (id, urgency) => setLiveInbox(liveInbox.map((item) => item.id === id ? { ...item, urgency } : item))
   const current = navItems.find((item) => item.id === view)
   const run = async (text) => {
+    assistantRequestRef.current?.abort()
     const tomorrow = new Date(now)
     tomorrow.setDate(tomorrow.getDate() + 1)
     const local = runAssistant(text, { tasks, today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), liveMeetings, liveInbox })
@@ -222,9 +224,10 @@ export default function App() {
       return
     }
     const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 12000)
+    assistantRequestRef.current = controller
+    const timeout = window.setTimeout(() => controller.abort(), 8000)
     try {
-      const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ prompt: text, context: { tasks, liveMeetings, liveInbox } }) })
+      const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ prompt: text, context: { today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), tasks, liveMeetings, liveInbox } }) })
       if (!response.ok) throw new Error('Assistant API unavailable')
       const data = await response.json()
       setLastRun((current) => current?.timestamp === local.timestamp ? { ...local, response: data.answer, source: 'LLM', model: data.model } : current)
@@ -232,6 +235,7 @@ export default function App() {
       // The instant local answer remains visible when the remote model is unavailable or slow.
     } finally {
       window.clearTimeout(timeout)
+      if (assistantRequestRef.current === controller) assistantRequestRef.current = null
       setAssistantState('ready')
     }
   }
