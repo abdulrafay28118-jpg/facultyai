@@ -41,7 +41,8 @@ export function runAssistant(text, context = {}) {
   if (requested.includes('Memory Agent')) outputs.push(memoryAgent())
   if (requested.includes('Planning Agent')) outputs.push({ name: 'Planning Agent', status: 'Complete', summary: 'Request routed to the orchestration layer for clarification and next action.' })
   const isTaskQuery = /my tasks?|today['’]?s tasks?|tasks?\s+(for\s+)?today|show.*tasks?/i.test(text)
-  const taskList = (context.tasks || []).map((task) => `${task.title} (${task.due || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
+  const todayTasks = (context.tasks || []).filter((task) => !task.date || !context.today || task.date === context.today)
+  const taskList = todayTasks.map((task) => `${task.title} (${task.due || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
   const isPlan = classification.intent === 'Daily planning' || lower(text).includes('complete plan')
   const response = isTaskQuery
     ? taskList ? `Here are all tasks added for today: ${taskList}.` : 'There are no tasks added for today yet.'
