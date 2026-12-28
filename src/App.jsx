@@ -45,6 +45,23 @@ function formatLiveDate(value) {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString('en-PK', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Karachi' })
 }
 
+function cleanAssistantText(value = '') {
+  return value
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*#{1,6}\s*/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[~*_]/g, '')
+    .replace(/^\s*[-+]\s+/gm, '• ')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim()
+}
+
+function speechText(value = '') {
+  return cleanAssistantText(value).replace(/[•#*_`~]/g, '').replace(/\s+/g, ' ').trim()
+}
+
 function BriefingCard({ tasks, liveMeetings, liveInbox, now, onRun }) {
   const openTasks = tasks.filter((task) => !task.completed)
   const urgentInbox = liveInbox.filter((item) => item.urgency === 'High')
@@ -90,7 +107,7 @@ function AssistantConsole({ onRun, lastRun, tasks, setTasks, schedule, setSchedu
   const speak = () => {
     if (!lastRun?.response || !window.speechSynthesis) return
     window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(lastRun.response)
+    const utterance = new SpeechSynthesisUtterance(speechText(lastRun.response))
     utterance.rate = 0.96
     utterance.pitch = 0.96
     window.speechSynthesis.speak(utterance)
@@ -230,7 +247,7 @@ export default function App() {
       const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ prompt: text, context: { today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), tasks, liveMeetings, liveInbox } }) })
       if (!response.ok) throw new Error('Assistant API unavailable')
       const data = await response.json()
-      setLastRun((current) => current?.timestamp === local.timestamp ? { ...local, response: data.answer, source: 'LLM', model: data.model } : current)
+      setLastRun((current) => current?.timestamp === local.timestamp ? { ...local, response: cleanAssistantText(data.answer), source: 'LLM', model: data.model } : current)
     } catch {
       // The instant local answer remains visible when the remote model is unavailable or slow.
     } finally {
