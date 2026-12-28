@@ -44,8 +44,11 @@ export function runAssistant(text, context = {}) {
   const todayTasks = (context.tasks || []).filter((task) => !task.date || !context.today || task.date === context.today)
   const taskList = todayTasks.map((task) => `${task.title} (${task.due || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
   const isPlan = classification.intent === 'Daily planning' || lower(text).includes('complete plan')
+  const liveSummary = context.liveMeetings?.length || context.liveInbox?.length
+    ? ` I also synced ${context.liveMeetings?.length || 0} live meeting${context.liveMeetings?.length === 1 ? '' : 's'} and ${context.liveInbox?.length || 0} live inbox item${context.liveInbox?.length === 1 ? '' : 's'}.`
+    : ''
   const response = isTaskQuery
-    ? taskList ? `Here are all tasks added for today: ${taskList}.` : 'There are no tasks added for today yet.'
+    ? taskList ? `Here are all tasks added for today: ${taskList}.${liveSummary}` : `There are no tasks added for today yet.${liveSummary}`
     : isPlan
     ? 'Tomorrow is protected around teaching and research. Keep 11:00–12:00 for proposal feedback, move the overlapping project review to 13:00, and reserve 17:00 for a short inbox closeout.'
     : classification.intent === 'Email triage'

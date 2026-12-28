@@ -43,3 +43,13 @@ test('understands singular task for today wording', () => {
   })
   assert.match(result.response, /Jogging/)
 })
+
+test('includes live workspace context in task briefings', () => {
+  const result = runAssistant('show my tasks today', {
+    tasks: [{ title: 'Review proposal', due: 'Before 3 PM', priority: 'High' }],
+    liveMeetings: [{ title: 'Faculty sync' }],
+    liveInbox: [{ subject: 'Urgent request' }],
+  })
+  assert.match(result.response, /1 live meeting/)
+  assert.match(result.response, /1 live inbox item/)
+})
