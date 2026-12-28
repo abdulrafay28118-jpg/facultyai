@@ -67,3 +67,14 @@ test('answers today meeting questions from live meetings', () => {
   assert.doesNotMatch(result.response, /Meeting with department/)
   assert.equal(result.grounded, true)
 })
+
+test('combines June 12 tasks and meetings without an inaccurate no-task claim', () => {
+  const result = runAssistant('What do I have on June 12?', {
+    today: '2026-12-28',
+    tasks: [{ title: 'Submit progress report', date: '2026-06-12T00:00:00.000Z', due: 'June 12', priority: 'High' }],
+    liveMeetings: [{ title: 'Meeting with department', date: '2026-06-12', time: '09:00', location: 'B Block' }],
+  })
+  assert.match(result.response, /Submit progress report/)
+  assert.match(result.response, /Meeting with department/)
+  assert.doesNotMatch(result.response, /No saved tasks/)
+})

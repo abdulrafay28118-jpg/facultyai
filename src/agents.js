@@ -9,7 +9,15 @@ function requestedDateKey(text, context = {}) {
   const match = text.match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:,?\s+(\d{4}))?/i)
   if (!match) return { key: null, label: null }
   const year = match[3] || (context.today ? context.today.slice(0, 4) : String(new Date().getFullYear()))
-  return { key: `${year}-${String(monthNumbers[match[1].toLowerCase()]).padStart(2, '0')}-${String(Number(match[2])).padStart(2, '0')}`, label: `${match[1]} ${Number(match[2])}` }
+  return { key: `${year}-${String(monthNumbers[match[1].toLowerCase()]).padStart(2, '0')}-${String(Number(match[2])).padStart(2, '0')}`, monthDay: `-${String(monthNumbers[match[1].toLowerCase()]).padStart(2, '0')}-${String(Number(match[2])).padStart(2, '0')}`, label: `${match[1]} ${Number(match[2])}`, explicitYear: Boolean(match[3]) }
+}
+
+function matchesRequestedDate(value, dateRequest) {
+  if (!value || !dateRequest?.key) return false
+  const normalized = String(value).toLowerCase()
+  if (normalized.startsWith(dateRequest.key)) return true
+  if (!dateRequest.explicitYear && normalized.includes(dateRequest.label.toLowerCase())) return true
+  return Boolean(dateRequest.monthDay && normalized.includes(dateRequest.monthDay))
 }
 
 export function classifyIntent(text) {
@@ -51,14 +59,19 @@ export function runAssistant(text, context = {}) {
   if (requested.includes('Memory Agent')) outputs.push(memoryAgent())
   if (requested.includes('Planning Agent')) outputs.push({ name: 'Planning Agent', status: 'Complete', summary: 'Request routed to the orchestration layer for clarification and next action.' })
   const dateRequest = requestedDateKey(text, context)
-  const isDayLookup = Boolean(dateRequest.key) && /(what do i have|what's on|(?:task|meeting).*(?:task|meeting))/i.test(text)
+  const isDayLookup = Boolean(dateRequest.key) && /(what do i have|what's on|task|meeting|calendar|schedule|day)/i.test(text)
   const isTaskQuery = isDayLookup || /my tasks?|today['’]?s tasks?|tasks?\s+(for\s+)?today|show.*tasks?|tasks?.*\b(on|for)\b.*\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(text)
   const taskDateKey = dateRequest.key || context.today
-  const todayTasks = (context.tasks || []).filter((task) => task.date ? (taskDateKey ? task.date === taskDateKey : true) : true)
+  const todayTasks = (context.tasks || []).filter((task) => {
+    if (dateRequest.label && matchesRequestedDate(task.date, dateRequest)) return true
+    if (dateRequest.label && String(task.due || '').toLowerCase().includes(dateRequest.label.toLowerCase())) return true
+    if (dateRequest.label && dateRequest.label !== 'today' && dateRequest.label !== 'tomorrow') return false
+    return task.date ? (taskDateKey ? task.date === taskDateKey : true) : true
+  })
   const taskList = todayTasks.map((task) => `${task.title} (${task.due || dateRequest.label || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
   const isMeetingQuery = !/complete plan|prepare.*plan|plan.*tomorrow/i.test(text) && (isDayLookup || /(my|show|what|list|do i have).*(meeting|meetings|calendar|schedule).*(today|tomorrow)?|meeting.*(today|tomorrow)/i.test(text))
   const meetingDate = context.liveMeetings || []
-  const matchingMeetings = meetingDate.filter((meeting) => meeting.date ? meeting.date === taskDateKey : dateRequest.label === 'today')
+  const matchingMeetings = meetingDate.filter((meeting) => dateRequest.label ? matchesRequestedDate(meeting.date, dateRequest) : (meeting.date ? meeting.date === taskDateKey : true))
   const meetingList = matchingMeetings.map((meeting) => `${meeting.title} at ${meeting.time || 'an unscheduled time'}${meeting.location ? ` in ${meeting.location}` : ''}`).join('; ')
   const isPlan = classification.intent === 'Daily planning' || lower(text).includes('complete plan')
   const liveSummary = context.liveMeetings?.length || context.liveInbox?.length
