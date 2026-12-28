@@ -19,3 +19,5 @@ body{background:radial-gradient(circle at 80% -10%,rgba(22,143,104,.08),transpar
 
 .wake-btn{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);padding:5px 8px;font:10px var(--mono);cursor:pointer}.wake-btn:hover,.wake-btn.active{border-color:#b5e1cf;background:var(--green-soft);color:var(--green)}.wake-btn:disabled{cursor:not-allowed;opacity:.55}
 @media(max-width:760px){.console-meta{align-items:flex-start;flex-wrap:wrap;gap:8px}.wake-btn{margin-left:0}}
+
+.voice-notice{margin:8px 2px 12px;border:1px solid #f0d49c;border-radius:7px;background:var(--amber-soft);color:#8e6418;padding:8px 10px;font-size:10px;line-height:1.5}
