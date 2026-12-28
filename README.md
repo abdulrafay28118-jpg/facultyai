@@ -11,6 +11,10 @@ npm run dev
 
 Open the Vite URL shown in the terminal. To build for production, run `npm run build`. To run the logic tests, run `npm test`.
 
+## JARVIS mode
+
+The command center supports a real conversational assistant through the Vite server and browser voice controls. Copy `.env.example` to `.env`, set `OPENAI_API_KEY`, then run `npm run dev`. The key is read only by the server-side `/api/assistant` middleware and is never bundled into the browser. If the API is unavailable, Faculty AI falls back to its local multi-agent router. Voice input uses the browser Web Speech API, and voice output uses the browser speech synthesis API.
+
 ## Python reference implementation
 
 The assignment asks for complete Python source code as well as a working prototype. The dependency-light reference implementation is in `python/rafay_ai_agents.py` and uses `data/sample_data.json`.
