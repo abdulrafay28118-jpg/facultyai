@@ -69,6 +69,26 @@ function dateFromPhrase(value, year = new Date().getFullYear()) {
   return `${match[3] || year}-${String(monthNumbers[match[1].toLowerCase()]).padStart(2, '0')}-${String(Number(match[2])).padStart(2, '0')}`
 }
 
+function taskDateFromText(value, today, tomorrow, year) {
+  if (/\btomorrow\b/i.test(value)) return tomorrow
+  if (/\btoday\b/i.test(value)) return today
+  return dateFromPhrase(value, year)
+}
+
+function taskTitleFromCommand(value, action) {
+  const pattern = action === 'add'
+    ? /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:add|create|remember|schedule)\s+(?:a\s+)?task(?:\s+to)?\s+(.+)$/i
+    : /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:remove|delete|complete|finish)\s+(?:the\s+)?(?:task\s+)?(.+?)(?:\s+task)?$/i
+  return value.match(pattern)?.[1]?.trim() || ''
+}
+
+function stripTaskDetails(value) {
+  return value
+    .replace(/\s+(?:on|for)\s+(?:today|tomorrow|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)/i, '')
+    .replace(/\s+(?:at|by|due)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm)?$/i, '')
+    .trim()
+}
+
 function hasPassed(item, now = new Date()) {
   if (!item?.date) return false
   const date = String(item.date).slice(0, 10)
@@ -253,6 +273,32 @@ export default function App() {
     tomorrow.setDate(tomorrow.getDate() + 1)
     const recentConversation = conversation.slice(-8)
     const local = runAssistant(text, { tasks, today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), liveMeetings, liveInbox, conversation: recentConversation })
+    const todayKey = pakistanDateKey(now)
+    const tomorrowKey = pakistanDateKey(tomorrow)
+    const addTaskCommand = /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:add|create|remember|schedule)\s+(?:a\s+)?task\b/i.test(text)
+    const removeTaskCommand = /^(?:jarvis[,:]?\s*)?(?:please\s+)?(?:remove|delete|complete|finish)\s+(?:the\s+)?(?:task\b)?/i.test(text)
+    if (addTaskCommand) {
+      const rawTitle = taskTitleFromCommand(text, 'add')
+      const title = stripTaskDetails(rawTitle)
+      const date = taskDateFromText(text, todayKey, tomorrowKey, now.getFullYear()) || todayKey
+      const time = text.match(/\b(?:at|by|due)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i)?.[1]
+      if (title) {
+        setTasks((current) => [...current, { id: Date.now(), title, due: time || 'Today', date, priority: 'Medium', createdAt: new Date().toISOString() }])
+        local.response = `Added the task “${title}” for ${date}${time ? ` at ${time}` : ''}.`
+        local.grounded = true
+      }
+    } else if (removeTaskCommand) {
+      const rawTitle = taskTitleFromCommand(text, 'remove')
+      const title = stripTaskDetails(rawTitle)
+      const match = tasks.find((task) => task.title.trim().toLowerCase() === title.toLowerCase()) || tasks.find((task) => task.title.trim().toLowerCase().includes(title.toLowerCase()))
+      if (match) {
+        setTasks((current) => current.filter((task) => task.id !== match.id))
+        local.response = `Removed the task “${match.title}”.`
+      } else {
+        local.response = `I could not find an open task named “${title}”.`
+      }
+      local.grounded = true
+    }
     const moveMatch = text.match(/\bmove\b.*?\bmeeting\b.*?\bto\b\s+((?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)/i)
     if (moveMatch) {
       const targetDate = dateFromPhrase(moveMatch[1], now.getFullYear())
