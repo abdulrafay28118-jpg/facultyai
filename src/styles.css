@@ -16,3 +16,6 @@ body{background:radial-gradient(circle at 80% -10%,rgba(22,143,104,.08),transpar
 
 .task-date-editor{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;background:#fafbf9;color:var(--muted);padding:6px 7px;font:10px var(--mono)}.task-date-editor:focus-within{border-color:var(--green);color:var(--green);background:#fff}.task-date-editor input{width:112px;border:0;outline:0;background:transparent;color:var(--text);font:10px var(--mono)}
 @media(max-width:760px){.task-date-editor{order:3;flex:1}.task-date-editor input{width:100%}}
+
+.wake-btn{border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--muted);padding:5px 8px;font:10px var(--mono);cursor:pointer}.wake-btn:hover,.wake-btn.active{border-color:#b5e1cf;background:var(--green-soft);color:var(--green)}.wake-btn:disabled{cursor:not-allowed;opacity:.55}
+@media(max-width:760px){.console-meta{align-items:flex-start;flex-wrap:wrap;gap:8px}.wake-btn{margin-left:0}}

@@ -113,7 +113,12 @@ function AssistantConsole({ onRun, lastRun, tasks, setTasks, schedule, setSchedu
   const [taskDate, setTaskDate] = useState(() => pakistanDateKey(new Date()))
   const [isListening, setIsListening] = useState(false)
   const [speakEnabled, setSpeakEnabled] = useState(true)
+  const [wakeEnabled, setWakeEnabled] = useState(false)
+  const [wakeActive, setWakeActive] = useState(false)
   const recognitionRef = React.useRef(null)
+  const wakeRecognitionRef = React.useRef(null)
+  const wakeEnabledRef = React.useRef(false)
+  const wakeActiveRef = React.useRef(false)
   const submit = (value = input) => { if (!value.trim()) return; onRun(value); setInput('') }
   const addTask = () => {
     if (!newTask.trim()) return
@@ -139,6 +144,63 @@ function AssistantConsole({ onRun, lastRun, tasks, setTasks, schedule, setSchedu
     recognitionRef.current = recognition
     recognition.start()
   }
+  const sayActivation = () => {
+    if (!window.speechSynthesis) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance('JARVIS activated.')
+    utterance.rate = 0.96
+    utterance.pitch = 0.96
+    window.speechSynthesis.speak(utterance)
+  }
+  const startWakeRecognition = () => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recognition || !wakeEnabledRef.current) return
+    const recognition = new Recognition()
+    recognition.lang = 'en-US'
+    recognition.continuous = true
+    recognition.interimResults = false
+    recognition.maxAlternatives = 1
+    recognition.onresult = (event) => {
+      if (!event.results[event.resultIndex]?.isFinal) return
+      const transcript = event.results[event.resultIndex][0].transcript.trim()
+      const wakeMatch = transcript.match(/\bjarvis\s+(?:please\s+)?wake\s+up\b/i)
+      if (wakeMatch) {
+        wakeActiveRef.current = true
+        setWakeActive(true)
+        sayActivation()
+        const command = transcript.slice(wakeMatch.index + wakeMatch[0].length).trim()
+        if (command) submit(command)
+      } else if (wakeActiveRef.current && transcript) {
+        submit(transcript)
+      }
+    }
+    recognition.onerror = () => {}
+    recognition.onend = () => {
+      if (wakeEnabledRef.current) window.setTimeout(startWakeRecognition, 250)
+    }
+    wakeRecognitionRef.current = recognition
+    recognition.start()
+  }
+  const toggleWakeWord = () => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recognition) return
+    if (wakeEnabledRef.current) {
+      wakeEnabledRef.current = false
+      wakeActiveRef.current = false
+      setWakeEnabled(false)
+      setWakeActive(false)
+      wakeRecognitionRef.current?.stop()
+      return
+    }
+    wakeEnabledRef.current = true
+    setWakeEnabled(true)
+    setWakeActive(false)
+    startWakeRecognition()
+  }
+  useEffect(() => () => {
+    wakeEnabledRef.current = false
+    wakeRecognitionRef.current?.stop()
+  }, [])
   const speak = () => {
     if (!lastRun?.response || !window.speechSynthesis) return
     window.speechSynthesis.cancel()
@@ -150,7 +212,7 @@ function AssistantConsole({ onRun, lastRun, tasks, setTasks, schedule, setSchedu
   useEffect(() => {
     if (lastRun?.response && speakEnabled && window.speechSynthesis) speak()
   }, [lastRun])
-  return <div className="console card"><div className="console-top"><div><div className="eyebrow"><span className="live-dot"></span> JARVIS COMMAND CENTER</div><h2>What can I take care of?</h2><p className="console-subtitle">Ask naturally. I’ll coordinate your academic workspace and explain the next best action.</p></div><div className="console-icon"><Bot size={21} /></div></div><div className={`input-wrap ${isListening ? 'listening' : ''}`}><Search size={17} /><input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="Try: plan my day around the proposal deadline" /><button className={`voice-btn ${isListening ? 'active' : ''}`} onClick={toggleVoice} aria-label={isListening ? 'Stop listening' : 'Start voice input'} title={isListening ? 'Stop listening' : 'Speak to Jarvis'}><Mic size={16} /></button><button className="primary-btn magnetic-btn" onClick={() => submit()} disabled={assistantState === 'thinking'}><Send size={15} /> {assistantState === 'thinking' ? 'Thinking…' : 'Ask'}</button></div><div className="console-meta"><span><span className="status-dot"></span> {assistantState === 'thinking' ? 'JARVIS is thinking' : 'JARVIS online'}</span><span>Voice {('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) ? 'ready' : 'unavailable'}</span></div><div className="conversation-memory"><span><Database size={12} /> Remembering {conversation.length ? `${Math.min(conversation.length, 8)} recent turns` : 'this conversation'}</span>{conversation.length > 0 && <button onClick={onClearConversation}>Clear memory</button>}</div><div className="quick-actions">{scenarios.map((item) => <button className="quick-btn" key={item.label} onClick={() => submit(item.prompt)}>{item.label}<ArrowUpRight size={13} /></button>)}</div>{lastRun && <div className="run-result"><div className="run-result-header"><div><Pill tone="mint">{lastRun.source === 'LLM' ? 'JARVIS' : lastRun.classification.intent}</Pill><span className="confidence">{lastRun.source === 'LLM' ? lastRun.model || 'AI model' : `${Math.round(lastRun.classification.confidence * 100)}% local confidence`}</span></div><div className="result-actions"><span className="time">{lastRun.timestamp}</span><button className="icon-btn" onClick={() => setSpeakEnabled(!speakEnabled)} aria-label={speakEnabled ? 'Mute automatic speech' : 'Enable automatic speech'}>{speakEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}</button><button className="icon-btn" onClick={speak} aria-label="Read response aloud"><Volume2 size={14} /></button></div></div><p>{lastRun.response}</p><div className="trace">{lastRun.outputs.map((item) => <span key={item.name} className="trace-chip"><Check size={12} />{item.name.replace(' Agent', '')}</span>)}</div></div>}<div className="first-inputs"><input value={newTask} onChange={(e) => setNewTask(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTask()} placeholder="Add a task" /><input value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="Due / time" /><input type="date" value={taskDate} onChange={(e) => setTaskDate(e.target.value)} aria-label="Task date" /><select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Task priority"><option>High</option><option>Medium</option><option>Low</option></select><button className="secondary-btn toggle-btn" onClick={addTask}><Target size={15} /> Add task</button></div></div>
+  return <div className="console card"><div className="console-top"><div><div className="eyebrow"><span className="live-dot"></span> JARVIS COMMAND CENTER</div><h2>What can I take care of?</h2><p className="console-subtitle">Ask naturally. I’ll coordinate your academic workspace and explain the next best action.</p></div><div className="console-icon"><Bot size={21} /></div></div><div className={`input-wrap ${isListening ? 'listening' : ''}`}><Search size={17} /><input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder="Try: plan my day around the proposal deadline" /><button className={`voice-btn ${isListening ? 'active' : ''}`} onClick={toggleVoice} aria-label={isListening ? 'Stop listening' : 'Start voice input'} title={isListening ? 'Stop listening' : 'Speak to Jarvis'}><Mic size={16} /></button><button className="primary-btn magnetic-btn" onClick={() => submit()} disabled={assistantState === 'thinking'}><Send size={15} /> {assistantState === 'thinking' ? 'Thinking…' : 'Ask'}</button></div><div className="console-meta"><span><span className="status-dot"></span> {assistantState === 'thinking' ? 'JARVIS is thinking' : 'JARVIS online'}</span><span>Voice {('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) ? 'ready' : 'unavailable'}</span><button className={`wake-btn ${wakeEnabled ? 'active' : ''}`} onClick={toggleWakeWord} disabled={!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)}>{wakeEnabled ? `Wake word ${wakeActive ? 'active' : 'listening'}` : 'Enable wake word'}</button></div><div className="conversation-memory"><span><Database size={12} /> Remembering {conversation.length ? `${Math.min(conversation.length, 8)} recent turns` : 'this conversation'}</span>{conversation.length > 0 && <button onClick={onClearConversation}>Clear memory</button>}</div><div className="quick-actions">{scenarios.map((item) => <button className="quick-btn" key={item.label} onClick={() => submit(item.prompt)}>{item.label}<ArrowUpRight size={13} /></button>)}</div>{lastRun && <div className="run-result"><div className="run-result-header"><div><Pill tone="mint">{lastRun.source === 'LLM' ? 'JARVIS' : lastRun.classification.intent}</Pill><span className="confidence">{lastRun.source === 'LLM' ? lastRun.model || 'AI model' : `${Math.round(lastRun.classification.confidence * 100)}% local confidence`}</span></div><div className="result-actions"><span className="time">{lastRun.timestamp}</span><button className="icon-btn" onClick={() => setSpeakEnabled(!speakEnabled)} aria-label={speakEnabled ? 'Mute automatic speech' : 'Enable automatic speech'}>{speakEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}</button><button className="icon-btn" onClick={speak} aria-label="Read response aloud"><Volume2 size={14} /></button></div></div><p>{lastRun.response}</p><div className="trace">{lastRun.outputs.map((item) => <span key={item.name} className="trace-chip"><Check size={12} />{item.name.replace(' Agent', '')}</span>)}</div></div>}<div className="first-inputs"><input value={newTask} onChange={(e) => setNewTask(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTask()} placeholder="Add a task" /><input value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="Due / time" /><input type="date" value={taskDate} onChange={(e) => setTaskDate(e.target.value)} aria-label="Task date" /><select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Task priority"><option>High</option><option>Medium</option><option>Low</option></select><button className="secondary-btn toggle-btn" onClick={addTask}><Target size={15} /> Add task</button></div></div>
 }
 
 function LiveWorkspace({ liveMeetings, liveInbox, onAddMeeting, onRemoveMeeting, onAddInbox, onRemoveInbox }) {
