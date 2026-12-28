@@ -62,6 +62,13 @@ function speechText(value = '') {
   return cleanAssistantText(value).replace(/[•#*_`~]/g, '').replace(/\s+/g, ' ').trim()
 }
 
+const monthNumbers = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 }
+function dateFromPhrase(value, year = new Date().getFullYear()) {
+  const match = String(value || '').match(/\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:,?\s+(\d{4}))?/i)
+  if (!match) return null
+  return `${match[3] || year}-${String(monthNumbers[match[1].toLowerCase()]).padStart(2, '0')}-${String(Number(match[2])).padStart(2, '0')}`
+}
+
 function BriefingCard({ tasks, liveMeetings, liveInbox, now, onRun }) {
   const openTasks = tasks.filter((task) => !task.completed)
   const urgentInbox = liveInbox.filter((item) => item.urgency === 'High')
@@ -235,6 +242,18 @@ export default function App() {
     tomorrow.setDate(tomorrow.getDate() + 1)
     const recentConversation = conversation.slice(-8)
     const local = runAssistant(text, { tasks, today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), liveMeetings, liveInbox, conversation: recentConversation })
+    const moveMatch = text.match(/\bmove\b.*?\bmeeting\b.*?\bto\b\s+((?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)/i)
+    if (moveMatch) {
+      const targetDate = dateFromPhrase(moveMatch[1], now.getFullYear())
+      const sourceDate = dateFromPhrase(text, now.getFullYear())
+      const referencedMeeting = liveMeetings.find((item) => sourceDate && item.date?.startsWith(sourceDate)) || liveMeetings.find((item) => text.toLowerCase().includes(item.title.toLowerCase())) || liveMeetings[0]
+      if (referencedMeeting && targetDate) {
+        const updatedMeeting = { ...referencedMeeting, date: targetDate }
+        setLiveMeetings(liveMeetings.map((item) => item.id === referencedMeeting.id ? updatedMeeting : item))
+        local.response = `Moved ${referencedMeeting.title} from ${referencedMeeting.date || 'the previous date'} to ${targetDate}.`
+        local.grounded = true
+      }
+    }
     setConversation((current) => [...current.slice(-18), { role: 'user', content: text }, { role: 'assistant', content: local.response }])
     setLastRun({ ...local, source: 'Local fallback' })
     setAssistantState('thinking')
