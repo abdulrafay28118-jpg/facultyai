@@ -211,10 +211,16 @@ export default function App() {
   const updateInbox = (id, urgency) => setLiveInbox(liveInbox.map((item) => item.id === id ? { ...item, urgency } : item))
   const current = navItems.find((item) => item.id === view)
   const run = async (text) => {
-    const local = runAssistant(text, { tasks, today: pakistanDateKey(now), liveMeetings, liveInbox })
+    const tomorrow = new Date(now)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const local = runAssistant(text, { tasks, today: pakistanDateKey(now), tomorrow: pakistanDateKey(tomorrow), liveMeetings, liveInbox })
     setLastRun({ ...local, source: 'Local fallback' })
     setAssistantState('thinking')
     setView('overview')
+    if (local.grounded) {
+      setAssistantState('ready')
+      return
+    }
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 12000)
     try {

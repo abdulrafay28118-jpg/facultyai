@@ -53,3 +53,17 @@ test('includes live workspace context in task briefings', () => {
   assert.match(result.response, /1 live meeting/)
   assert.match(result.response, /1 live inbox item/)
 })
+
+test('answers today meeting questions from live meetings', () => {
+  const result = runAssistant('What is my meeting today?', {
+    today: '2026-12-28',
+    tomorrow: '2026-12-29',
+    liveMeetings: [
+      { title: 'Meeting with head', date: '2026-12-28', time: '09:00', location: 'F Block' },
+      { title: 'Meeting with department', date: '2026-12-29', time: '09:00', location: 'B Block' },
+    ],
+  })
+  assert.match(result.response, /Meeting with head/)
+  assert.doesNotMatch(result.response, /Meeting with department/)
+  assert.equal(result.grounded, true)
+})

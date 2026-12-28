@@ -43,12 +43,23 @@ export function runAssistant(text, context = {}) {
   const isTaskQuery = /my tasks?|today['’]?s tasks?|tasks?\s+(for\s+)?today|show.*tasks?/i.test(text)
   const todayTasks = (context.tasks || []).filter((task) => !task.date || !context.today || task.date === context.today)
   const taskList = todayTasks.map((task) => `${task.title} (${task.due || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
+  const isMeetingQuery = !/complete plan|prepare.*plan|plan.*tomorrow/i.test(text) && /(my|show|what|list|do i have).*(meeting|meetings|calendar|schedule).*(today|tomorrow)?|meeting.*(today|tomorrow)/i.test(text)
+  const requestedDate = /tomorrow/i.test(text) ? 'tomorrow' : 'today'
+  const meetingDate = context.liveMeetings || []
+  const matchingMeetings = meetingDate.filter((meeting) => {
+    if (!meeting.date) return requestedDate === 'today'
+    if (requestedDate === 'today') return meeting.date === context.today
+    return meeting.date === context.tomorrow
+  })
+  const meetingList = matchingMeetings.map((meeting) => `${meeting.title} at ${meeting.time || 'an unscheduled time'}${meeting.location ? ` in ${meeting.location}` : ''}`).join('; ')
   const isPlan = classification.intent === 'Daily planning' || lower(text).includes('complete plan')
   const liveSummary = context.liveMeetings?.length || context.liveInbox?.length
     ? ` I also synced ${context.liveMeetings?.length || 0} live meeting${context.liveMeetings?.length === 1 ? '' : 's'} and ${context.liveInbox?.length || 0} live inbox item${context.liveInbox?.length === 1 ? '' : 's'}.`
     : ''
   const response = isTaskQuery
     ? taskList ? `Here are all tasks added for today: ${taskList}.${liveSummary}` : `There are no tasks added for today yet.${liveSummary}`
+    : isMeetingQuery
+      ? meetingList ? `You have ${requestedDate === 'tomorrow' ? 'tomorrow' : 'today'}: ${meetingList}.` : `You have no saved meetings for ${requestedDate}.`
     : isPlan
     ? 'Tomorrow is protected around teaching and research. Keep 11:00–12:00 for proposal feedback, move the overlapping project review to 13:00, and reserve 17:00 for a short inbox closeout.'
     : classification.intent === 'Email triage'
@@ -56,7 +67,7 @@ export function runAssistant(text, context = {}) {
       : classification.intent === 'Routine analysis'
         ? 'Your routine is stable in the morning and compressed late afternoon. Protect a fixed preparation block and move administrative follow-up away from supervision time.'
         : 'I found the relevant academic workload and connected it to your saved priorities. The highest-impact next action is reviewing the research proposal before Friday.'
-  return { classification, outputs, response, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+  return { classification, outputs, response, grounded: isTaskQuery || isMeetingQuery, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
 }
 
 export const scenarios = [
