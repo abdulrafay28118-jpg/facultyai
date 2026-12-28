@@ -36,3 +36,10 @@ test('lists all live tasks when asked for today tasks', () => {
   assert.match(result.response, /Email proposal before 3 today/)
   assert.match(result.response, /all tasks added for today/i)
 })
+
+test('understands singular task for today wording', () => {
+  const result = runAssistant('show my task for today', {
+    tasks: [{ title: 'Jogging', due: 'Today', priority: 'Low' }],
+  })
+  assert.match(result.response, /Jogging/)
+})
