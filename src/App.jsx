@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Activity, ArrowUpRight, Bot, CalendarDays, CalendarPlus, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Clock3, Database, FileText, Inbox, LayoutDashboard, Mail, MapPin, Mic, Network, Plus, Search, Download, Send, ShieldCheck, Sparkles, Target, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react'
-import { academicTasks, deepLearningMetrics, emails, routines, students } from './data.js'
+import { academicTasks, deepLearningMetrics, emails, meetings, routines, students } from './data.js'
 import { runAssistant, scenarios } from './agents.js'
 
 const navItems = [
