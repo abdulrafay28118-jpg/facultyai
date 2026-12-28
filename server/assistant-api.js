@@ -5,7 +5,7 @@ const CACHE_TTL_MS = 15_000
 
 function contextPrompt(context = {}) {
   const tasks = (context.tasks || []).slice(0, 20).map((item) => `${item.completed ? '[done]' : '[open]'} ${item.title} — ${item.due || 'Today'} — ${item.priority || 'Medium'}`).join('\n') || 'None'
-  const meetings = (context.liveMeetings || []).slice(0, 12).map((item) => `${item.title} — ${item.date || 'unscheduled'} ${item.time || ''} — ${item.location || ''}`).join('\n') || 'None'
+  const meetings = (context.liveMeetings || []).slice(0, 12).map((item) => `${item.status === 'passed' ? '[passed]' : '[upcoming]'} ${item.title} — ${item.date || 'unscheduled'} ${item.time || ''} — ${item.location || ''}`).join('\n') || 'None'
   const inbox = (context.liveInbox || []).slice(0, 12).map((item) => `${item.urgency || 'Medium'} — ${item.sender || 'Unknown'} — ${item.subject}`).join('\n') || 'None'
   const conversation = (context.conversation || []).slice(-8).map((item) => `${item.role === 'user' ? 'User' : 'JARVIS'}: ${item.content}`).join('\n') || 'No previous conversation'
   return `Current date: ${context.today || 'unknown'}\nTomorrow: ${context.tomorrow || 'unknown'}\nWorkspace context:\nTasks:\n${tasks}\nMeetings:\n${meetings}\nLive inbox:\n${inbox}\nRecent conversation:\n${conversation}`
@@ -25,7 +25,7 @@ async function callModel(prompt, context) {
       reasoning: { effort: 'low' },
       max_completion_tokens: 450,
       messages: [
-        { role: 'system', content: 'You are JARVIS, a fast academic personal assistant. Use recent conversation to resolve follow-up questions, pronouns, and phrases such as “it”, “that meeting”, “what about tomorrow”, and “move it”. Answer direct workspace lookups from the supplied context first. Never invent meetings, tasks, inbox items, dates, or actions. If the requested item is absent, say so clearly. Be concise, practical, and use short bullets when useful. Do not claim to have sent emails or changed calendars.' },
+        { role: 'system', content: 'You are JARVIS, a fast academic personal assistant. Use recent conversation to resolve follow-up questions, pronouns, and phrases such as “it”, “that meeting”, “what about tomorrow”, and “move it”. Answer direct workspace lookups from the supplied context first. Treat meetings marked [passed] as history, not upcoming schedule items, unless the user explicitly asks what they had or what has passed. Never invent meetings, tasks, inbox items, dates, or actions. If the requested item is absent, say so clearly. Be concise, practical, and use short bullets when useful. Do not claim to have sent emails or changed calendars.' },
         { role: 'user', content: `${contextPrompt(context)}\n\nUser request:\n${prompt}` },
       ],
     }),

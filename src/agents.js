@@ -71,7 +71,11 @@ export function runAssistant(text, context = {}) {
   const taskList = todayTasks.map((task) => `${task.title} (${task.due || dateRequest.label || 'Today'} · ${task.priority || 'Medium'})`).join('; ')
   const isMeetingQuery = !/complete plan|prepare.*plan|plan.*tomorrow/i.test(text) && (isDayLookup || /(my|show|what|list|do i have).*(meeting|meetings|calendar|schedule).*(today|tomorrow)?|meeting.*(today|tomorrow)/i.test(text))
   const meetingDate = context.liveMeetings || []
-  const matchingMeetings = meetingDate.filter((meeting) => dateRequest.label ? matchesRequestedDate(meeting.date, dateRequest) : (meeting.date ? meeting.date === taskDateKey : true))
+  const includePast = /past|had|previous|completed|passed|history/i.test(text)
+  const matchingMeetings = meetingDate.filter((meeting) => {
+    if (meeting.status === 'passed' && !includePast) return false
+    return dateRequest.label ? matchesRequestedDate(meeting.date, dateRequest) : (meeting.date ? meeting.date === taskDateKey : true)
+  })
   const meetingList = matchingMeetings.map((meeting) => `${meeting.title} at ${meeting.time || 'an unscheduled time'}${meeting.location ? ` in ${meeting.location}` : ''}`).join('; ')
   const isPlan = classification.intent === 'Daily planning' || lower(text).includes('complete plan')
   const liveSummary = context.liveMeetings?.length || context.liveInbox?.length

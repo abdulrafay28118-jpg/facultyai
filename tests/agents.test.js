@@ -78,3 +78,15 @@ test('combines June 12 tasks and meetings without an inaccurate no-task claim', 
   assert.match(result.response, /Meeting with department/)
   assert.doesNotMatch(result.response, /No saved tasks/)
 })
+
+test('does not present passed meetings as upcoming', () => {
+  const result = runAssistant('What meetings do I have today?', {
+    today: '2026-12-28',
+    liveMeetings: [
+      { title: 'Meeting with head', date: '2026-12-28', time: '09:00', location: 'F Block', status: 'passed' },
+      { title: 'Department meeting', date: '2026-12-28', time: '15:00', location: 'B Block' },
+    ],
+  })
+  assert.match(result.response, /Department meeting/)
+  assert.doesNotMatch(result.response, /Meeting with head/)
+})
